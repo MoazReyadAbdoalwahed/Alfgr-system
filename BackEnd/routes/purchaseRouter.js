@@ -1,9 +1,11 @@
 import express from "express";
-import { addPurchaseInvoice } from "../controllers/purchaseController.js";
+import { addPurchaseInvoice, getAllPurchaseInvoices } from "../controllers/purchaseController.js";
 
 const router = express.Router();
 
-// مسار اعتماد فاتورة توريد جديدة وضخ المنتجات للمخزن
+// GET -> http://localhost:5000/api/purchase
+router.get("/", getAllPurchaseInvoices);
+
 // POST -> http://localhost:5000/api/purchase/add
 router.post("/add", addPurchaseInvoice);
 

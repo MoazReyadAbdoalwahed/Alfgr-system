@@ -17,7 +17,8 @@ const SalesInvoiceSchema = new mongoose.Schema({
             quantity: { type: Number, required: true },
             salePrice: { type: Number, required: true },
             wholesalePrice: { type: Number, required: true }, // لحساب التكلفة بدقة
-            totalItemPrice: { type: Number, required: true }
+            totalItemPrice: { type: Number, required: true },
+            priceType: { type: String, enum: ["sale", "wholesale", "custom"], default: "sale" } // نوع السعر المستخدم
         }
     ],
     totalAmount: { type: Number, required: true, default: 0 }, // إجمالي حساب الفاتورة (بيع)

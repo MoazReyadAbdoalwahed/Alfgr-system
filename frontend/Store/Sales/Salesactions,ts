@@ -9,4 +9,5 @@ export {
     clearCart,
     clearError,
     clearLastInvoice,
+    updateCartItemPriceType
 } from "./Salesslice";

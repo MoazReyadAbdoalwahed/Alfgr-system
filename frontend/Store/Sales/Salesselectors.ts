@@ -20,7 +20,7 @@ export const selectCartItemCount = (state: RootState) =>
     state.sales.cart.reduce((sum, i) => sum + i.quantity, 0);
 
 export const selectCartTotal = (state: RootState) =>
-    state.sales.cart.reduce((sum, i) => sum + i.salePrice * i.quantity, 0);
+    state.sales.cart.reduce((sum, i) => sum + i.activePrice * i.quantity, 0);
 
 export const selectIsCartEmpty = (state: RootState) =>
     state.sales.cart.length === 0;

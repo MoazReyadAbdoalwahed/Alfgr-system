@@ -86,3 +86,12 @@ export const addPurchaseInvoice = async (req, res) => {
         res.status(500).json({ message: "حدث خطأ أثناء معالجة فاتورة التوريد", error: error.message });
     }
 };
+
+export const getAllPurchaseInvoices = async (req, res) => {
+    try {
+        const invoices = await PurchaseInvoice.find().sort({ createdAt: -1 });
+        res.status(200).json(invoices);
+    } catch (error) {
+        res.status(500).json({ message: "حدث خطأ أثناء جلب الفواتير", error: error.message });
+    }
+};

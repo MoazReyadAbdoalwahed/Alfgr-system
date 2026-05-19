@@ -263,7 +263,7 @@ const PurchaseInvoices = () => {
                               <Input
                                 type="number"
                                 min="1"
-                                value={item.quantityReceived}
+                                value={item.quantityReceived === 0 ? "" : item.quantityReceived}
                                 onChange={(e) => updateInvoiceItem(index, 'quantityReceived', parseInt(e.target.value) || 0)}
                                 className="bg-[#1e293b] border-slate-800 text-xs font-mono text-slate-100"
                                 disabled={isSubmitting}
@@ -274,7 +274,7 @@ const PurchaseInvoices = () => {
                               <Input
                                 type="number"
                                 step="0.01"
-                                value={item.purchasePrice}
+                                value={item.purchasePrice === 0 ? "" : item.purchasePrice}
                                 onChange={(e) => updateInvoiceItem(index, 'purchasePrice', parseFloat(e.target.value) || 0)}
                                 className="bg-[#1e293b] border-slate-800 text-xs font-mono text-emerald-400"
                                 disabled={isSubmitting}
@@ -285,7 +285,7 @@ const PurchaseInvoices = () => {
                               <Input
                                 type="number"
                                 step="0.01"
-                                value={item.suggestedSalePrice}
+                                value={item.suggestedSalePrice === 0 ? "" : item.suggestedSalePrice}
                                 onChange={(e) => updateInvoiceItem(index, 'suggestedSalePrice', parseFloat(e.target.value) || 0)}
                                 className="bg-[#1e293b] border-slate-800 text-xs font-mono text-indigo-400"
                                 disabled={isSubmitting}
@@ -296,7 +296,7 @@ const PurchaseInvoices = () => {
                               <Input
                                 type="number"
                                 step="0.01"
-                                value={item.suggestedWholesalePrice}
+                                value={item.suggestedWholesalePrice === 0 ? "" : item.suggestedWholesalePrice}
                                 onChange={(e) => updateInvoiceItem(index, 'suggestedWholesalePrice', parseFloat(e.target.value) || 0)}
                                 className="bg-[#1e293b] border-slate-800 text-xs font-mono text-blue-400"
                                 disabled={isSubmitting}

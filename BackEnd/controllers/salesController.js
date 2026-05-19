@@ -31,8 +31,9 @@ export const checkoutInvoice = async (req, res) => {
             product.stock -= item.quantity;
             await product.save();
 
-            const itemTotal = product.salePrice * item.quantity;
-            const itemCost = product.wholesalePrice * item.quantity;
+            // استخدام السعر المختار من الفرونت (قطاعي أو جملة)
+            const itemTotal = item.salePrice * item.quantity;
+            const itemCost = item.wholesalePrice * item.quantity;
 
             totalAmount += itemTotal;
             totalCost += itemCost;
@@ -41,9 +42,10 @@ export const checkoutInvoice = async (req, res) => {
                 productId: product._id,
                 name: product.name,
                 quantity: item.quantity,
-                salePrice: product.salePrice,
-                wholesalePrice: product.wholesalePrice,
-                totalItemPrice: itemTotal
+                salePrice: item.salePrice,
+                wholesalePrice: item.wholesalePrice,
+                totalItemPrice: itemTotal,
+                priceType: item.priceType || "sale" // حفظ نوع السعر المستخدم
             });
         }
 
@@ -67,5 +69,15 @@ export const checkoutInvoice = async (req, res) => {
 
     } catch (error) {
         res.status(500).json({ message: "حدث خطأ أثناء معالجة عملية البيع", error: error.message });
+    }
+};
+
+
+export const getAllSalesInvoices = async (req, res) => {
+    try {
+        const invoices = await SalesInvoice.find().sort({ createdAt: -1 });
+        res.status(200).json(invoices);
+    } catch (error) {
+        res.status(500).json({ message: "حدث خطأ أثناء جلب الفواتير", error: error.message });
     }
 };

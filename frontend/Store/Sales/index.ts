@@ -2,6 +2,8 @@ export {
     addToCart,
     removeFromCart,
     updateCartQuantity,
+    updateCartItemPriceType,
+    updateCartItemCustomPrice,
     clearCart,
     clearError,
     clearLastInvoice,
