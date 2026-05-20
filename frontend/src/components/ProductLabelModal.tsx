@@ -14,14 +14,21 @@ interface ProductLabelModalProps {
 const ProductLabelModal: React.FC<ProductLabelModalProps> = ({ product }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [labelMode, setLabelMode] = useState<"qrcode" | "barcode">("qrcode");
+    const [copiesCount, setCopiesCount] = useState<number>(1);
     const printRef = useRef<HTMLDivElement>(null);
 
+    // هوك الطباعة المحسن
     const handlePrint = useReactToPrint({
-        content: () => printRef.current,
-        documentTitle: `label-${product.sku || product._id}`,
+        contentRef: printRef,
+        documentTitle: `label-${product?.sku || product?._id || "product"}`,
+        onBeforePrint: () => {
+            return Promise.resolve();
+        }
     });
 
-    const labelValue = product.sku || product._id;
+    if (!product) return null;
+
+    const labelValue = product.sku || product._id || "00000000";
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -29,7 +36,7 @@ const ProductLabelModal: React.FC<ProductLabelModalProps> = ({ product }) => {
                 <Button
                     size="sm"
                     variant="outline"
-                    className="border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white h-8"
+                    className="border-slate-700 text-black-300 hover:bg-slate-800 hover:text-white h-8"
                 >
                     <Barcode className="w-3 h-3 ml-1" />
                     طباعة الملصق
@@ -79,19 +86,15 @@ const ProductLabelModal: React.FC<ProductLabelModalProps> = ({ product }) => {
                         </div>
                     </div>
 
+                    {/* المعاينة داخل الـ Modal */}
                     <div className="rounded-3xl border border-slate-800 bg-[#0f172a] p-4 shadow-inner shadow-slate-950/50">
-                        <div className="mx-auto w-full max-w-[220px] rounded-3xl bg-white p-4 text-slate-950 shadow-xl print:bg-white print:text-black">
+                        <div className="mx-auto w-full max-w-[220px] rounded-3xl bg-white p-4 text-slate-950 shadow-xl">
                             <div className="flex flex-col gap-2 text-center">
                                 <div className="text-xs uppercase tracking-[0.22em] text-slate-500">ملصق المنتج</div>
-                                <div className="text-base font-black text-slate-900 leading-tight">{product.name}</div>
+                                <div className="text-base font-black text-slate-900 leading-tight truncate w-full">{product.name}</div>
                                 <div className="text-xs text-slate-500">SKU / باركود</div>
                                 <div className="font-mono text-[12px] text-slate-700 break-words">{labelValue}</div>
                             </div>
-
-                            {/* <div className="mt-4 flex items-center justify-between rounded-2xl bg-slate-100 p-3">
-                                <div className="text-[10px] uppercase tracking-[0.2em] text-slate-500">السعر</div>
-                                <div className="text-xl font-black text-rose-500">{product.salePrice.toLocaleString()} ج.م</div>
-                            </div> */}
 
                             <div className="mt-4 flex justify-center py-3 w-full overflow-hidden px-3">
                                 {labelMode === "qrcode" ? (
@@ -103,61 +106,167 @@ const ProductLabelModal: React.FC<ProductLabelModalProps> = ({ product }) => {
                                         <BarcodeReact
                                             value={labelValue}
                                             format="CODE128"
-                                            lineColor="#111827"
-                                            width={1.2}
-                                            height={40}
+                                            lineColor="#000000"
+                                            width={1.2}      // Slightly wider bars
+                                            height={25}      // Slightly taller bars (keep under 26 to fit the 30mm height)
                                             displayValue={false}
+                                            margin={0}
                                         />
                                     </div>
                                 )}
                             </div>
-
-                            <div className="mt-2 text-center text-[10px] uppercase tracking-[0.2em] text-slate-400">
-                                طباعة مباشرة للملصق
-                            </div>
                         </div>
                     </div>
 
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                        <Button
-                            className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold"
-                            onClick={handlePrint}
-                        >
-                            <Printer className="w-4 h-4 ml-2" />
-                            أمر طباعة الملصق
-                        </Button>
-                        <Button
-                            variant="outline"
-                            className="border-slate-700 hover:bg-slate-800 text-slate-300 w-full sm:w-auto"
-                            onClick={() => setIsOpen(false)}
-                        >
-                            إغلاق
-                        </Button>
+                    {/* التحكم في عدد النسخ وإجراءات الطباعة */}
+                    <div className="flex flex-col gap-3 p-3 rounded-2xl bg-slate-900/50 border border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3 justify-between sm:justify-start">
+                            <span className="text-sm text-slate-300 font-medium">عدد الملصقات المطلوبة:</span>
+                            <input
+                                type="number"
+                                min="1"
+                                max="100"
+                                value={copiesCount}
+                                onChange={(e) => setCopiesCount(Math.max(1, Number(e.target.value)))}
+                                className="w-20 h-9 p-1 border border-slate-700 bg-slate-950 rounded-xl text-white text-center font-bold focus:outline-none focus:border-indigo-500"
+                            />
+                        </div>
+
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
+                            <Button
+                                className="flex-1 sm:flex-initial bg-rose-600 hover:bg-rose-700 text-white font-bold h-10 px-5 rounded-xl"
+                                onClick={handlePrint}
+                            >
+                                <Printer className="w-4 h-4 ml-2" />
+                                طباعة ({copiesCount}) {copiesCount > 1 ? "ملصقات" : "ملصق"}
+                            </Button>
+                            <Button
+                                variant="outline"
+                                className="border-slate-700 hover:bg-slate-800 text-slate-300 h-10 rounded-xl"
+                                onClick={() => setIsOpen(false)}
+                            >
+                                إغلاق
+                            </Button>
+                        </div>
                     </div>
                 </div>
 
-                <div className="hidden">
-                    <div ref={printRef} className="p-4 bg-white text-black" style={{ width: "76mm" }}>
-                        <div className="flex flex-col gap-3 text-center">
-                            <div className="text-xs uppercase tracking-[0.2em] text-slate-600">ملصق منتج</div>
-                            <div className="text-lg font-black text-slate-900">{product.name}</div>
-                            <div className="text-[12px] text-slate-700">{labelValue}</div>
-                            {/* <div className="text-xl font-black text-rose-500">{product.salePrice.toLocaleString()} ج.م</div> */}
-                            <div className="mx-auto flex justify-center items-center w-full overflow-hidden bg-white p-2 rounded-xl">
-                                {labelMode === "qrcode" ? (
-                                    <QRCode value={labelValue} size={120} bgColor="#ffffff" fgColor="#111827" />
-                                ) : (
-                                    <BarcodeReact
-                                        value={labelValue}
-                                        format="CODE128"
-                                        lineColor="#111827"
-                                        width={1.2}
-                                        height={40}
-                                        displayValue={false}
-                                    />
-                                )}
+                {/* حاوية الطباعة المخفية والمجهزة بالكامل لـ Xprinter بمقاس 50x30 مم */}
+                <div
+                    style={{
+                        position: "absolute",
+                        top: "-9999px",
+                        left: "-9999px",
+                        opacity: 0,
+                        pointerEvents: "none"
+                    }}
+                >
+                    <div
+                        ref={printRef}
+                        dir="rtl"
+                        style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: 0,
+                            margin: 0,
+                            padding: 0
+                        }}
+                    >
+                        <style>{`
+                            @media print {
+                                @page { 
+                                    size: 50mm 30mm !important; 
+                                    margin: 0 !important; 
+                                }
+                                html, body {
+                                    width: 50mm !important;
+                                    height: 30mm !important;
+                                    margin: 0 !important;
+                                    padding: 0 !important;
+                                    background: #fff !important;
+                                    overflow: hidden !important;
+                                    box-sizing: border-box !important;
+                                    -webkit-print-color-adjust: exact !important;
+                                    print-color-adjust: exact !important;
+                                }
+                                .label-item {
+                                    page-break-after: always !important;
+                                    page-break-inside: avoid !important;
+                                    break-after: page !important;
+                                    width: 50mm !important;
+                                    height: 30mm !important;
+                                    padding: 1.5mm 2mm !important;
+                                    box-sizing: border-box !important;
+                                    margin: 0 !important;
+                                    overflow: hidden !important;
+                                }
+                            }
+                        `}</style>
+
+                        {Array.from({ length: copiesCount }, (_, idx) => (
+                            <div
+                                key={idx}
+                                className="label-item"
+                                style={{
+                                    width: "50mm",
+                                    height: "30mm",
+                                    padding: "1.5mm 2mm",
+                                    boxSizing: "border-box",
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    justifyContent: "center",
+                                    alignItems: "center",
+                                    backgroundColor: "#fff",
+                                    color: "#000",
+                                    fontFamily: "Arial, sans-serif",
+                                    margin: 0,
+                                    overflow: "hidden"
+                                }}
+                            >
+                                <div style={{
+                                    fontSize: "10px",
+                                    fontWeight: "bold",
+                                    textAlign: "center",
+                                    marginBottom: "1px",
+                                    width: "100%",
+                                    whiteSpace: "nowrap",
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                    lineHeight: "1.2"
+                                }}>
+                                    {product.name}
+                                </div>
+
+                                <div style={{ fontSize: "7px", color: "#444", fontFamily: "monospace", marginBottom: "2px" }}>
+                                    {labelValue}
+                                </div>
+
+                                <div style={{
+                                    display: "flex",
+                                    justifyContent: "center",
+                                    alignItems: "center",
+                                    width: "100%",
+                                    maxHeight: "16mm",
+                                    overflow: "hidden"
+                                }}>
+                                    {labelMode === "qrcode" ? (
+                                        <QRCode value={labelValue} size={45} bgColor="#ffffff" fgColor="#000000" />
+                                    ) : (
+                                        <div style={{ transform: "scale(0.9)", transformOrigin: "top center", width: "100%", display: "flex", justifyContent: "center" }}>
+                                            <BarcodeReact
+                                                value={labelValue}
+                                                format="CODE128"
+                                                lineColor="#000000"
+                                                width={1.0}
+                                                height={22}
+                                                displayValue={false}
+                                                margin={0}
+                                            />
+                                        </div>
+                                    )}
+                                </div>
                             </div>
-                        </div>
+                        ))}
                     </div>
                 </div>
             </DialogContent>

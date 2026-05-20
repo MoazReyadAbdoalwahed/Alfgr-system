@@ -72,42 +72,69 @@ const ThermalReceipt = React.forwardRef<HTMLDivElement, ThermalReceiptProps>(
             <div
                 ref={ref}
                 dir="rtl"
+                className="thermal-invoice-container"
                 style={{
                     fontFamily: "Tahoma, Arial, sans-serif",
                     fontSize: "12px",
                     backgroundColor: "#fff",
                     color: "#111",
+                    width: "80mm",
                     maxWidth: "80mm",
                     margin: "0 auto",
-                    padding: "10px 12px", // ضبط الحواف الداخلية للفاتورة لعدم هدر الورق
+                    padding: "6px 8px",
                     lineHeight: 1.55,
+                    boxSizing: "border-box"
                 }}
             >
-                {/* تم تعديل الـ CSS هنا لتصفير هوامش الطابعة تماماً */}
+                {/* ══ كود الـ CSS السحري الجديد لمنع تكرار الصفحات وإلغاء التقسيم تماماً ══ */}
                 <style>{`
                     @media print {
                         @page { 
-                            margin: 0px !important; 
+                            margin: 0mm !important; 
                             size: 80mm auto !important; 
                         }
+                        
                         html, body {
-                            margin: 0px !important;
-                            padding: 0px !important;
-                            background: #fff;
-                            color: #000;
-                            -webkit-print-color-adjust: exact;
+                            margin: 0mm !important;
+                            padding: 0mm !important;
+                            width: 80mm !important;
+                            height: auto !important; 
+                            background: #fff !important;
+                            color: #000 !important;
+                            overflow: visible !important;
+                            -webkit-print-color-adjust: exact !important;
+                            print-color-adjust: exact !important;
+                        }
+
+                        /* منع انقسام حاوية الفاتورة الأساسية لأكثر من صفحة */
+                        .thermal-invoice-container {
+                            width: 80mm !important;
+                            height: auto !important;
+                            page-break-inside: avoid !important;
+                            break-inside: avoid !important;
+                            overflow: hidden !important;
+                        }
+
+                        /* إجبار صفوف المنتجات على البقاء متصلة ومنع انقسام الجدول */
+                        .invoice-items-wrapper, .invoice-item-row {
+                            page-break-inside: avoid !important;
+                            break-inside: avoid !important;
+                            page-break-after: auto !important;
+                            break-after: auto !important;
+                        }
+
+                        body::-webkit-scrollbar {
+                            display: none;
                         }
                     }
                 `}</style>
 
                 {/* ══ HEADER ══ */}
                 <div style={{ textAlign: "center", marginBottom: "8px" }}>
-
                     <div style={{ fontSize: "9px", letterSpacing: "4px", color: "#999", marginBottom: "5px" }}>
                         ✦ ✦ ✦ ✦ ✦ ✦ ✦ ✦ ✦
                     </div>
 
-                    {/* shop name */}
                     <div style={{
                         fontSize: "16px",
                         fontWeight: "bold",
@@ -119,8 +146,8 @@ const ThermalReceipt = React.forwardRef<HTMLDivElement, ThermalReceiptProps>(
                         {shopName}
                     </div>
 
-                    {/* address */}
                     <div style={{
+                        direction: "rtl",
                         display: "flex",
                         alignItems: "flex-start",
                         justifyContent: "center",
@@ -128,16 +155,13 @@ const ThermalReceipt = React.forwardRef<HTMLDivElement, ThermalReceiptProps>(
                         fontSize: "10px",
                         color: "#333",
                         marginBottom: "7px",
-                        direction: "rtl",
                     }}>
                         <PinIcon />
                         <span style={{ textAlign: "right", lineHeight: 1.5 }}>{address}</span>
                     </div>
 
-                    {/* thin separator between address and phones */}
                     <div style={{ borderTop: "1px solid #ddd", margin: "0 20px 7px" }} />
 
-                    {/* phone block — centered column */}
                     <div style={{
                         display: "inline-flex",
                         flexDirection: "column",
@@ -187,7 +211,7 @@ const ThermalReceipt = React.forwardRef<HTMLDivElement, ThermalReceiptProps>(
                 <Divider />
 
                 {/* ══ ITEMS ══ */}
-                <div style={{ marginBottom: "4px" }}>
+                <div className="invoice-items-wrapper" style={{ marginBottom: "4px" }}>
                     <div style={{
                         display: "flex",
                         fontWeight: "bold",
@@ -202,7 +226,7 @@ const ThermalReceipt = React.forwardRef<HTMLDivElement, ThermalReceiptProps>(
                     </div>
 
                     {(isInvoice ? invoice!.items : cart).map((item: any, idx: number) => (
-                        <div key={item.productId || idx} style={{
+                        <div key={item.productId || idx} className="invoice-item-row" style={{
                             display: "flex",
                             alignItems: "center",
                             fontSize: "11px",
@@ -244,8 +268,8 @@ const ThermalReceipt = React.forwardRef<HTMLDivElement, ThermalReceiptProps>(
                     <div style={{ display: "flex", justifyContent: "center" }}>
                         <BarcodeReact
                             value={receiptId}
-                            width={1.8}
-                            height={50}
+                            width={1}
+                            height={30}
                             displayValue={false}
                             background="#ffffff"
                             lineColor="#000000"
@@ -271,7 +295,7 @@ const ThermalReceipt = React.forwardRef<HTMLDivElement, ThermalReceiptProps>(
                         <span>تابعونا على فيسبوك</span>
                     </div>
                     <div style={{ display: "flex", justifyContent: "center" }}>
-                        <QRCode value={facebookUrl} size={76} bgColor="#ffffff" fgColor="#000000" level="M" />
+                        <QRCode value={facebookUrl} size={50} bgColor="#ffffff" fgColor="#000000" level="M" />
                     </div>
                 </div>
 
