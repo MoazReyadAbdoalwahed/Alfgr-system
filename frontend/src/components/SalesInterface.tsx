@@ -6,13 +6,76 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Search, Barcode, Plus, Minus, Trash2, Printer, Receipt, Loader2 } from "lucide-react";
+import QRCode from "react-qr-code";
+import BarcodeReact from "react-barcode";
 import { useToast } from "@/hooks/use-toast";
 import { useAppDispatch, useAppSelector } from "../../Store/Hooks";
 import { fetchAllProducts } from "../../Store/product/Productsactions";
 import { selectAllProducts, selectProductsLoading } from "../../Store/product/ProductsSelectors";
 import { addToCart, removeFromCart, updateCartQuantity, updateCartItemPriceType, updateCartItemCustomPrice, clearCart, checkoutInvoice } from "../../Store/Sales";
 import { selectCart, selectCartTotal } from "../../Store/Sales/Salesselectors";
+import ThermalReceipt from "./ThermalReceipt";
 import React from "react";
+
+
+// ✅ Isolated quantity input — keeps its own local string state so the field
+//    can go fully empty while the cashier is mid-typing, without Redux
+//    re-rendering it back to the previous value.
+const QuantityInput = ({
+  quantity,
+  onQuantityChange,
+}: {
+  quantity: number;
+  onQuantityChange: (qty: number) => void;
+}) => {
+  const [display, setDisplay] = useState<string>(String(quantity));
+
+  useEffect(() => {
+    setDisplay(String(quantity));
+  }, [quantity]);
+
+  return (
+    <div className="flex items-center gap-1 bg-[#1e293b] p-1 rounded-lg border border-slate-700">
+      <button
+        className="w-7 h-7 text-slate-400 hover:text-white hover:bg-slate-800 rounded flex items-center justify-center transition-colors"
+        onClick={() => onQuantityChange(Math.max(1, quantity - 1))}
+      >
+        <Minus className="w-3 h-3" />
+      </button>
+
+      <input
+        type="number"
+        min="1"
+        value={display}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => {
+          setDisplay(e.target.value);
+          const parsed = parseInt(e.target.value, 10);
+          if (!isNaN(parsed) && parsed >= 1) {
+            onQuantityChange(parsed);
+          }
+        }}
+        onBlur={() => {
+          const parsed = parseInt(display, 10);
+          if (isNaN(parsed) || parsed < 1) {
+            setDisplay("1");
+            onQuantityChange(1);
+          } else {
+            setDisplay(String(parsed));
+          }
+        }}
+        className="w-10 h-7 text-center bg-transparent text-sm font-bold text-white font-mono border-none outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+      />
+
+      <button
+        className="w-7 h-7 text-slate-400 hover:text-white hover:bg-slate-800 rounded flex items-center justify-center transition-colors"
+        onClick={() => onQuantityChange(quantity + 1)}
+      >
+        <Plus className="w-3 h-3" />
+      </button>
+    </div>
+  );
+};
 
 const SalesInterface = () => {
   const dispatch = useAppDispatch();
@@ -213,13 +276,14 @@ const SalesInterface = () => {
                         </div>
                         <div className="flex justify-between items-center mt-2">
                           <span className="text-lg font-black text-indigo-400">{product.salePrice.toLocaleString()} ج.م</span>
+
                           {product.stock === 0 ? (
                             <Badge className="bg-rose-500/10 text-rose-400 border border-rose-500/20 text-xs">
                               نفد
                             </Badge>
-                          ) : product.stock <= 20 ? (
-                            <Badge className="bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs">
-                              منخفض: {product.stock}
+                          ) : product.stock === 1 ? (
+                            <Badge className="bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs animate-pulse">
+                              وشك النفاذ: قطعة واحدة!
                             </Badge>
                           ) : (
                             <Badge className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs">
@@ -272,7 +336,7 @@ const SalesInterface = () => {
                               >
                                 <option value="sale">قطاعي ({item.salePrice} ج.م)</option>
                                 <option value="wholesale">جملة ({item.wholesalePrice} ج.م)</option>
-                                <option value="custom">سعر مخصص ✍️</option>
+                                <option value="custom">سعر مخصص </option>
                               </select>
 
                               {/* حقل إدخال السعر المخصص الذكي */}
@@ -287,7 +351,6 @@ const SalesInterface = () => {
                                       const value = e.target.value.trim();
                                       const customPrice = parseFloat(value);
 
-                                      // إرسال القيمة مباشرة للـ Redux (صفر أو موجبة)
                                       if (value === "") {
                                         dispatch(updateCartItemCustomPrice({ productId: item.productId, customPrice: 0 }));
                                       } else if (!isNaN(customPrice) && customPrice >= 0) {
@@ -296,7 +359,6 @@ const SalesInterface = () => {
                                     }}
                                     onBlur={(e) => {
                                       const value = parseFloat(e.target.value);
-                                      // إذا كانت القيمة 0 أو فارغة أو غير صحيحة، عد إلى السعر الافتراضي
                                       if (!e.target.value.trim() || value === 0 || isNaN(value)) {
                                         dispatch(updateCartItemPriceType({ productId: item.productId, priceType: "sale" }));
                                       }
@@ -317,21 +379,14 @@ const SalesInterface = () => {
                         </div>
 
                         <div className="flex justify-between items-center pt-1 border-t border-slate-800/60">
-                          <div className="flex items-center gap-1.5 bg-[#1e293b] p-1 rounded-lg border border-slate-700">
-                            <button
-                              className="w-7 h-7 text-slate-400 hover:text-white hover:bg-slate-800 rounded flex items-center justify-center transition-colors"
-                              onClick={() => dispatch(updateCartQuantity({ productId: item.productId, quantity: item.quantity - 1 }))}
-                            >
-                              <Minus className="w-3 h-3" />
-                            </button>
-                            <span className="w-6 text-center text-sm font-bold text-white font-mono">{item.quantity}</span>
-                            <button
-                              className="w-7 h-7 text-slate-400 hover:text-white hover:bg-slate-800 rounded flex items-center justify-center transition-colors"
-                              onClick={() => dispatch(updateCartQuantity({ productId: item.productId, quantity: item.quantity + 1 }))}
-                            >
-                              <Plus className="w-3 h-3" />
-                            </button>
-                          </div>
+
+                          {/* quantity control — uses local display state so the field can go fully empty while typing */}
+                          <QuantityInput
+                            quantity={item.quantity}
+                            onQuantityChange={(qty) =>
+                              dispatch(updateCartQuantity({ productId: item.productId, quantity: qty }))
+                            }
+                          />
 
                           <Button
                             size="icon"
@@ -388,95 +443,5 @@ const SalesInterface = () => {
     </div>
   );
 };
-
-// مكون تصميم الإيصال الحراري بمقاس الـ 80mm
-interface ThermalReceiptProps {
-  cart: any[];
-  total: number;
-}
-
-const ThermalReceipt = React.forwardRef<HTMLDivElement, ThermalReceiptProps>(({ cart, total }, ref) => {
-  const shopName = "معرض الفجر للادوات المنزلية";
-  const phone = "01093000465";
-
-  const currentFormattedDate = new Date().toLocaleDateString("en-US");
-  const currentFormattedTime = new Date().toLocaleTimeString("en-US", { hour: '2-digit', minute: '2-digit' });
-
-  return (
-    <div
-      ref={ref}
-      dir="rtl"
-      className="p-4 bg-white text-black font-mono max-w-[80mm] mx-auto leading-relaxed"
-      style={{ fontFamily: "Tahoma, Arial, sans-serif", fontSize: "12px" }}
-    >
-      <style>{`
-        @media print {
-          body { margin: 0; padding: 0; background: #fff; color: #000; }
-          @page { margin: 0; size: auto; }
-        }
-      `}</style>
-
-      {/* ترويسة الفاتورة */}
-      <div className="text-center border-b border-dashed border-black pb-2 mb-2">
-        <div className="text-base font-bold mb-0.5">{shopName}</div>
-        <div className="text-[11px]">تليفون: {phone}</div>
-      </div>
-
-      {/* تفاصيل المبيعات الإدارية */}
-      <div className="space-y-0.5 text-[11px] mb-2 border-b border-dashed border-black pb-2">
-        <div className="flex justify-between">
-          <span>التاريخ:</span>
-          <span>{currentFormattedDate}</span>
-        </div>
-        <div className="flex justify-between">
-          <span>الوقت:</span>
-          <span>{currentFormattedTime}</span>
-        </div>
-        <div className="flex justify-between">
-          <span>حالة السداد:</span>
-          <span className="font-bold">كاش (نقدي)</span>
-        </div>
-      </div>
-
-      {/* جدول المنتجات والأصناف المشتراة */}
-      <div className="mb-2">
-        <div className="flex justify-between font-bold border-b border-dashed border-black pb-1 mb-1 text-[11px]">
-          <span className="w-1/2 text-right">الصنف</span>
-          <span className="w-1/6 text-center">الكمية</span>
-          <span className="w-1/3 text-left">الإجمالي</span>
-        </div>
-
-        <div className="space-y-1">
-          {cart.map((item, idx) => (
-            <div key={item.productId || idx} className="flex justify-between items-start text-[11px]">
-              <span className="w-1/2 text-right break-words">
-                {item.name}
-                <span className="block text-[9px] text-gray-600 font-sans">
-                  ({item.priceType === "wholesale" ? "جملة" : item.priceType === "custom" ? "مخصص" : "قطاعي"})
-                </span>
-              </span>
-              <span className="w-1/6 text-center font-bold">{item.quantity}</span>
-              <span className="w-1/3 text-left">{(item.activePrice * item.quantity).toFixed(2)}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* المجموع المالي الصافي */}
-      <div className="border-t border-dashed border-black pt-2 mt-2">
-        <div className="flex justify-between text-sm font-bold">
-          <span>المبلغ الإجمالي الصافي:</span>
-          <span>{total.toFixed(2)} ج.م</span>
-        </div>
-      </div>
-
-      <div className="text-center text-[10px] mt-4 pt-2 border-t border-dashed border-black">
-        شكرًا لزيارتكم • يسعدنا تعاملكم معنا دائماً
-      </div>
-    </div>
-  );
-});
-
-ThermalReceipt.displayName = "ThermalReceipt";
 
 export default SalesInterface;

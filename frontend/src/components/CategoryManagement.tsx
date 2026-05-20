@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Edit, Trash2, Tag, Package } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -29,17 +29,17 @@ const CategoryManagement = ({ categories, onCategoriesUpdate }: CategoryManageme
     description: "",
     color: "#3B82F6"
   });
-  
+
   const { toast } = useToast();
 
   const colors = [
-    "#3B82F6", "#10B981", "#F59E0B", "#EF4444", 
+    "#3B82F6", "#10B981", "#F59E0B", "#EF4444",
     "#8B5CF6", "#06B6D4", "#84CC16", "#F97316"
   ];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!formData.name) {
       toast({
         title: "خطأ في البيانات",
@@ -96,7 +96,7 @@ const CategoryManagement = ({ categories, onCategoriesUpdate }: CategoryManageme
   };
 
   return (
-    <Card className="bg-white/60 backdrop-blur-sm border-blue-100">
+    <Card className="bg-slate-800 backdrop-blur-sm border-blue-100">
       <CardHeader>
         <div className="flex justify-between items-center">
           <CardTitle className="flex items-center gap-2 text-blue-800">
@@ -105,7 +105,7 @@ const CategoryManagement = ({ categories, onCategoriesUpdate }: CategoryManageme
           </CardTitle>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button 
+              <Button
                 size="sm"
                 className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600"
                 onClick={() => {
@@ -122,6 +122,9 @@ const CategoryManagement = ({ categories, onCategoriesUpdate }: CategoryManageme
                 <DialogTitle>
                   {editingCategory ? "تعديل الفئة" : "إضافة فئة جديدة"}
                 </DialogTitle>
+                <DialogDescription className="sr-only">
+                  {editingCategory ? "تعديل بيانات الفئة" : "إضافة فئة جديدة للنظام"}
+                </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
@@ -150,9 +153,8 @@ const CategoryManagement = ({ categories, onCategoriesUpdate }: CategoryManageme
                       <button
                         key={color}
                         type="button"
-                        className={`w-8 h-8 rounded-full border-2 ${
-                          formData.color === color ? 'border-gray-800' : 'border-gray-300'
-                        }`}
+                        className={`w-8 h-8 rounded-full border-2 ${formData.color === color ? 'border-gray-800' : 'border-gray-300'
+                          }`}
                         style={{ backgroundColor: color }}
                         onClick={() => setFormData({ ...formData, color })}
                       />

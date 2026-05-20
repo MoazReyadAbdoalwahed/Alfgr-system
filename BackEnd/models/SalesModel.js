@@ -6,6 +6,13 @@ const SalesInvoiceSchema = new mongoose.Schema({
         required: true,
         unique: true
     },
+    // تحديد نوع الفاتورة (بيع عادية أو مرتجع بضاعة) لضبط التقارير وصافي الأرباح
+    invoiceType: {
+        type: String,
+        enum: ["sales", "return"],
+        default: "sales",
+        required: true
+    },
     items: [
         {
             productId: {
@@ -15,15 +22,15 @@ const SalesInvoiceSchema = new mongoose.Schema({
             },
             name: { type: String, required: true },
             quantity: { type: Number, required: true },
-            salePrice: { type: Number, required: true },
-            wholesalePrice: { type: Number, required: true }, // لحساب التكلفة بدقة
+            salePrice: { type: Number, required: true }, // يمثل سعر البيع في الفاتورة أو السعر المسترد في المرتجع
+            wholesalePrice: { type: Number }, // جعلناه اختياريًا ليتوافق مع عمليات المرتجع بسلاسة
             totalItemPrice: { type: Number, required: true },
-            priceType: { type: String, enum: ["sale", "wholesale", "custom"], default: "sale" } // نوع السعر المستخدم
+            priceType: { type: String, enum: ["sale", "wholesale", "custom"], default: "sale" } // نوع السعر المستخدم في البيع
         }
     ],
-    totalAmount: { type: Number, required: true, default: 0 }, // إجمالي حساب الفاتورة (بيع)
+    totalAmount: { type: Number, required: true, default: 0 }, // إجمالي حساب الفاتورة (بيع أو مسترد)
     totalCost: { type: Number, required: true, default: 0 },   // إجمالي التكلفة (جملة)
-    netProfit: { type: Number, required: true, default: 0 },   // صافي الربح من الفاتورة للـ Dashboard
+    netProfit: { type: Number, required: true, default: 0 },   // صافي الربح (يكون بالسالب في حالة المرتجع لخصمه من إيراد اليوم)
     paymentMethod: { type: String, default: "كاش" }             // كاش / فيزا
 }, { timestamps: true });
 

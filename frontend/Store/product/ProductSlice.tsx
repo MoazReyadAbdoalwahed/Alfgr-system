@@ -8,6 +8,9 @@ import {
     deleteProduct,
 } from "./thunk/thunkGetProducts";
 
+// 1. استيراد الـ thunk الخاص بعملية الفاتورة للاستماع إليه
+import { checkoutInvoice } from "../../Store/Sales"; // تأكد من صحة هذا المسار حسب هيكلة ملفاتك
+
 interface ProductsState {
     products: Product[];
     selectedProduct: Product | null;
@@ -111,6 +114,25 @@ const productsSlice = createSlice({
                 state.loading = false;
                 state.error = action.payload as string;
             });
+
+        // 2. تحديث المخزون فورياً عند إتمام المبيعات بنجاح
+        builder.addCase(checkoutInvoice.fulfilled, (state, action) => {
+            // الوصول إلى المنتجات التي تم إرسالها في الطلب (الـ Arguments)
+            const soldItems = action.meta.arg.items;
+
+            if (soldItems && Array.isArray(soldItems)) {
+                soldItems.forEach((soldItem: any) => {
+                    // البحث عن المنتج المطابق داخل الـ state المحلي للمنتجات
+                    const product = state.products.find((p) => p._id === soldItem.productId);
+
+                    if (product) {
+                        // إنقاص الكمية المباعة من رصيد المخزن الحالي مباشرة
+                        // نستخدم Math.max لضمان عدم نزول المخزن تحت الصفر في الواجهة احتياطياً
+                        product.stock = Math.max(0, product.stock - soldItem.quantity);
+                    }
+                });
+            }
+        });
     },
 });
 

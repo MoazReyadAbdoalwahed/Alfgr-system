@@ -10,6 +10,7 @@ import ProductManagement from "@/components/ProductManagement";
 import PurchaseInvoices from "@/components/PurchaseInvoices";
 import ReportsSection from "@/components/ReportsSection";
 import SalesInvoices from "@/components/SalesInvoices";
+import ReturnInvoices from "@/components/ReturnsInterface";
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState("sales");
@@ -47,7 +48,7 @@ const Index = () => {
       <div className="container mx-auto px-4 py-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           {/* Navigation Tabs - شريط التنقل المتوافق مع الثيم المظلم */}
-          <TabsList className="grid w-full grid-cols-5 bg-[#1e293b] border border-slate-800 h-16 p-1 rounded-xl shadow-xl" dir="rtl">
+          <TabsList className="grid w-full grid-cols-6 bg-[#1e293b] border border-slate-800 h-16 p-1 rounded-xl shadow-xl" dir="rtl">
             <TabsTrigger
               value="reports"
               className="flex-col gap-1 text-slate-400 hover:text-slate-200 py-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
@@ -68,6 +69,13 @@ const Index = () => {
             >
               <Receipt className="w-4 h-4" />
               <span className="text-[11px] font-bold">فواتير المبيعات</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="return-invoices"
+              className="flex-col gap-1 text-slate-400 hover:text-slate-200 py-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
+            >
+              <FileText className="w-4 h-4" />
+              <span className="text-[11px] font-bold">مرتجعات</span>
             </TabsTrigger>
             <TabsTrigger
               value="products"
@@ -97,6 +105,10 @@ const Index = () => {
 
             <TabsContent value="sales-invoices" className="m-0 focus-visible:outline-none">
               <SalesInvoices />
+            </TabsContent>
+
+            <TabsContent value="return-invoices" className="m-0 focus-visible:outline-none">
+              <ReturnInvoices />
             </TabsContent>
 
             <TabsContent value="invoices" className="m-0 focus-visible:outline-none">

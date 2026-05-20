@@ -9,5 +9,11 @@ export {
     clearCart,
     clearError,
     clearLastInvoice,
-    updateCartItemPriceType
+    updateCartItemPriceType,
+    updateCartItemCustomPrice,
+    // تصدير الـ Actions الخاصة بالمرتجع للاستخدام في شاشة المرتجعات
+    addToReturnCart,
+    updateReturnQuantity,
+    removeFromReturnCart,
+    clearReturnCart,
 } from "./Salesslice";

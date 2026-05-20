@@ -3,11 +3,16 @@ import mongoose from 'mongoose';
 const ProductSchema = new mongoose.Schema({
     name: {
         type: String,
-        required: true, // 👈 تركناه مطلوباً فقط، وحذفنا شرط unique لمنع الخطأ
+        required: true,
+        trim: true
     },
     wholesalePrice: {
         type: Number,
         required: true,
+        default: 0
+    },
+    purchasePrice: {
+        type: Number,
         default: 0
     },
     salePrice: {
@@ -23,11 +28,13 @@ const ProductSchema = new mongoose.Schema({
     sku: {
         type: String,
         unique: true,
-        sparse: true // ⚠️ الباركود يفضل أن يظل فريداً حتى لا تتداخل المنتجات عند المسح بالليزر
+        sparse: true
     },
+    // تفعيل الربط الديناميكي بجدول الفئات (Categories) عبر الـ ID
     category: {
-        type: String,
-        default: "عام"
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Category',
+        required: false // يمكنك جعله true إذا كان اختيار الفئة إجبارياً لكل منتج
     }
 }, { timestamps: true });
 

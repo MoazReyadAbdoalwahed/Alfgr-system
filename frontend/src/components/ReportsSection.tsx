@@ -40,6 +40,14 @@ import {
   selectAllPurchaseInvoices,
 } from "../../Store/Purchases/PurchesesSelector";
 
+// ✅ Helper function لتنسيق الأرقام بدون أصفار بعد الفاصلة
+const formatNumber = (value: number | undefined | null): string => {
+  if (value === undefined || value === null) return "0";
+  return value.toLocaleString(undefined, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2, // لو في كسور حقيقية هيعرضها، لو مفيش مش هيعرض أصفار
+  });
+};
 
 const ReportsSection = () => {
   const dispatch = useAppDispatch();
@@ -72,9 +80,7 @@ const ReportsSection = () => {
                   <div className="text-center">
                     <p className="text-slate-400 text-sm mb-2">إجمالي المبيعات</p>
                     <p className="text-2xl font-bold text-emerald-400">
-                      {summary?.totalSales?.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                      }) || "0"} {" ج.م"}
+                      {formatNumber(summary?.totalSales)} ج.م
                     </p>
                   </div>
                 </CardContent>
@@ -85,9 +91,7 @@ const ReportsSection = () => {
                   <div className="text-center">
                     <p className="text-slate-400 text-sm mb-2">إجمالي الأرباح</p>
                     <p className="text-2xl font-bold text-indigo-400">
-                      {summary?.totalProfit?.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                      }) || "0"} {" ج.م"}
+                      {formatNumber(summary?.totalProfit)} ج.م
                     </p>
                   </div>
                 </CardContent>
@@ -111,9 +115,7 @@ const ReportsSection = () => {
                       إجمالي المشتريات
                     </p>
                     <p className="text-2xl font-bold text-orange-400">
-                      {summary?.totalPurchases?.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                      }) || "0"} {" ج.م"}
+                      {formatNumber(summary?.totalPurchases)} ج.م
                     </p>
                   </div>
                 </CardContent>
@@ -206,16 +208,10 @@ const ReportsSection = () => {
                             {invoice.items.length}
                           </TableCell>
                           <TableCell className="text-emerald-400 text-right font-bold">
-                            {invoice.totalAmount.toLocaleString(undefined, {
-                              minimumFractionDigits: 2,
-                            })}
-                            {" ج.م"}
+                            {formatNumber(invoice.totalAmount)} ج.م
                           </TableCell>
                           <TableCell className="text-indigo-400 text-right font-bold">
-                            {invoice.netProfit.toLocaleString(undefined, {
-                              minimumFractionDigits: 2,
-                            })}
-                            {" ج.م"}
+                            {formatNumber(invoice.netProfit)} ج.م
                           </TableCell>
                           <TableCell className="text-slate-200 text-right">
                             {invoice.paymentMethod}
@@ -282,10 +278,7 @@ const ReportsSection = () => {
                             {invoice.items.length}
                           </TableCell>
                           <TableCell className="text-orange-400 text-right font-bold">
-                            {invoice.totalInvoiceAmount.toLocaleString(undefined, {
-                              minimumFractionDigits: 2,
-                            })}
-                            {" ج.م"}
+                            {formatNumber(invoice.totalInvoiceAmount)} ج.م
                           </TableCell>
                           <TableCell className="text-slate-200 text-right">
                             {invoice.receivedDate}
@@ -444,4 +437,3 @@ const ReportsSection = () => {
 };
 
 export default ReportsSection;
-

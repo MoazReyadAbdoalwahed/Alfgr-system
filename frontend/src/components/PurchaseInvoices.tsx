@@ -4,10 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FileText, Plus, Calendar, Building, Receipt, Trash2, Loader2 } from "lucide-react";
+import { FileText, Plus, Calendar, Building, Receipt, Trash2, Loader2, Search, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAppDispatch, useAppSelector } from "../../Store/Hooks";
 import { addPurchaseInvoice, fetchAllPurchases } from "../../Store/Purchases/Purchasesactions";
@@ -39,6 +38,10 @@ const PurchaseInvoices = () => {
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // شريط البحث المضاف
+  const [searchQuery, setSearchQuery] = useState("");
+
   const [invoiceData, setInvoiceData] = useState({
     purchaseInvoiceNumber: "",
     supplierName: "",
@@ -67,6 +70,15 @@ const PurchaseInvoices = () => {
       dispatch(clearError());
     }
   }, [error, dispatch, toast]);
+
+  // منطق الفلترة المعتمد على شريط البحث
+  const filteredInvoices = invoices.filter((invoice) => {
+    const query = searchQuery.toLowerCase().trim();
+    return (
+      invoice.purchaseInvoiceNumber.toLowerCase().includes(query) ||
+      invoice.supplierName.toLowerCase().includes(query)
+    );
+  });
 
   const addInvoiceItem = () => {
     setInvoiceItems([...invoiceItems, { name: "", barcode: "", quantityReceived: 1, purchasePrice: 0, suggestedSalePrice: 0, suggestedWholesalePrice: 0 }]);
@@ -140,11 +152,6 @@ const PurchaseInvoices = () => {
     }
   };
 
-  const getCategoryColor = (categoryName: string) => {
-    const category = categories.find(c => c.name === categoryName);
-    return category?.color || "#6B7280";
-  };
-
   return (
     <div className="space-y-6 text-slate-100" dir="rtl">
       {/* Header */}
@@ -174,6 +181,7 @@ const PurchaseInvoices = () => {
               <DialogContent className="max-w-5xl bg-[#1e293b] border-slate-800 text-slate-100 max-h-[90vh] overflow-y-auto" dir="rtl">
                 <DialogHeader>
                   <DialogTitle className="text-white font-bold border-b border-slate-800 pb-3">إدراج فاتورة توريد للمخزن</DialogTitle>
+                  <DialogDescription className="sr-only">نموذج إضافة فاتورة شراء جديدة</DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-6 pt-2">
 
@@ -225,7 +233,7 @@ const PurchaseInvoices = () => {
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="border-slate-700 hover:bg-slate-800 text-slate-300"
+                        className="border-slate-700 hover:bg-slate-800 !text-black font-bold"
                         onClick={addInvoiceItem}
                         disabled={isSubmitting}
                       >
@@ -343,8 +351,7 @@ const PurchaseInvoices = () => {
                     <Button
                       type="button"
                       variant="outline"
-                      className="border-slate-700 hover:bg-slate-800 text-slate-400"
-                      onClick={() => setIsAddDialogOpen(false)}
+                      className="border-slate-700 hover:bg-slate-800 !text-black font-bold" onClick={() => setIsAddDialogOpen(false)}
                       disabled={isSubmitting}
                     >
                       إلغاء الأمر
@@ -359,13 +366,38 @@ const PurchaseInvoices = () => {
 
       {/* Invoices List */}
       <Card className="bg-[#1e293b] border-slate-800 shadow-md">
-        <CardHeader className="py-4">
-          <CardTitle className="flex items-center gap-2 text-slate-200 text-sm font-bold">
-            <Receipt className="w-4 h-4 text-slate-400" />
-            بيانات الشحنات الموردة السابقة ({invoices.length})
-          </CardTitle>
+        <CardHeader className="py-4 border-b border-slate-800/60 pb-5">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <CardTitle className="flex items-center gap-2 text-slate-200 text-sm font-bold">
+              <Receipt className="w-4 h-4 text-slate-400" />
+              بيانات الشحنات الموردة السابقة ({filteredInvoices.length})
+            </CardTitle>
+
+            {/* مكون شريط البحث */}
+            <div className="relative w-full sm:w-72">
+              <Search className="absolute right-3 top-2.5 h-4 w-4 text-slate-500" />
+              <Input
+                type="text"
+                placeholder="ابحث برقم الفاتورة أو المورد..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="bg-[#0f172a] border-slate-800 text-slate-200 pl-9 pr-9 h-9 text-xs rounded-lg focus:border-indigo-500 placeholder:text-slate-500"
+              />
+              {searchQuery && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute left-1 top-1 h-7 w-7 text-slate-500 hover:text-slate-300 hover:bg-transparent"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </Button>
+              )}
+            </div>
+          </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           {loading && invoices.length === 0 ? (
             <div className="text-center py-16 text-slate-500">
               <Loader2 className="w-12 h-12 mx-auto mb-3 text-slate-700 stroke-1 animate-spin" />
@@ -376,9 +408,14 @@ const PurchaseInvoices = () => {
               <FileText className="w-12 h-12 mx-auto mb-3 text-slate-700 stroke-1" />
               <p className="text-sm">لم يتم قيد أي فواتير شراء إلى السجل للمخزن المطور بعد</p>
             </div>
+          ) : filteredInvoices.length === 0 ? (
+            <div className="text-center py-16 text-slate-500">
+              <Search className="w-12 h-12 mx-auto mb-3 text-slate-700 stroke-1" />
+              <p className="text-sm">لا توجد نتائج تطابق بحثك الحالي عن "{searchQuery}"</p>
+            </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {invoices.map((invoice) => (
+              {filteredInvoices.map((invoice) => (
                 <Card
                   key={invoice._id}
                   className="bg-[#0f172a] border-slate-800 hover:border-slate-700 transition-all duration-200 cursor-pointer shadow-sm group"
@@ -435,6 +472,7 @@ const PurchaseInvoices = () => {
               <FileText className="w-5 h-5 text-indigo-400" />
               تفاصيل الفاتورة المستلمة {selectedInvoice?.purchaseInvoiceNumber}
             </DialogTitle>
+            <DialogDescription className="sr-only">عرض تفاصيل فاتورة الشراء المستلمة</DialogDescription>
           </DialogHeader>
 
           {selectedInvoice && (

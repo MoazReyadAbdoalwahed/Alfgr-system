@@ -1,44 +1,47 @@
 import React, { useState, useRef, useEffect, forwardRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useReactToPrint } from "react-to-print";
+import Barcode from "react-barcode";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input"; // استيراد حقل الإدخال للبحث
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from "@/components/ui/table";
-import { Receipt, FileText, Calendar, User, Printer, Loader2 } from "lucide-react";
+import { Receipt, FileText, Calendar, User, Printer, Loader2, Search, PackageX } from "lucide-react"; // استيراد الأيقونات الإضافية
 
-// استيراد الـ Thunks والـ Selectors الحقيقية من الملفات الخاصة بك
 import { fetchAllSalesInvoices } from "../../Store/Sales/thunk/thunkGetSales";
 import { selectAllSalesInvoices, selectSalesLoading } from "../../Store/Sales/Salesselectors";
 import type { SalesInvoice, SaleItem } from "../../Store/Sales/thunk/thunkGetSales";
-import type { AppDispatch } from "../../Store/Store"
+import type { AppDispatch } from "../../Store/Store";
+import ThermalReceipt from "./ThermalReceipt";
 
 const SalesInvoices = () => {
   const dispatch = useDispatch<AppDispatch>();
 
-  // جلب البيانات الحقيقية من الـ Redux Store باستخدام الـ Selectors المرفقة
+  // جلب البيانات من الـ Redux Store
   const invoices = useSelector(selectAllSalesInvoices);
   const isLoading = useSelector(selectSalesLoading);
 
+  // ──── Local State ────
+  const [searchTerm, setSearchTerm] = useState(""); // حط حفظ نص البحث
   const [selectedInvoice, setSelectedInvoice] = useState<SalesInvoice | null>(null);
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
 
-  // عمل Fetch للفواتير من السيرفر عند تحميل الصفحة
+  const isReturnInvoice = selectedInvoice?.invoiceType === "return";
+
   useEffect(() => {
     dispatch(fetchAllSalesInvoices());
   }, [dispatch]);
 
-  // مرجع (Ref) للمكون المراد طباعته
   const componentRef = useRef<HTMLDivElement>(null);
 
-  // دالة تشغيل الطباعة المدعومة من react-to-print
   const handlePrint = useReactToPrint({
     contentRef: componentRef,
     documentTitle: selectedInvoice ? `فاتورة-${selectedInvoice.invoiceNumber}` : "فاتورة",
   });
 
-  // دالة مساعدة لتنسيق التاريخ والوقت القادم من الباكيند (createdAt)
   const formatDateTime = (isoString: string) => {
     if (!isoString) return { date: "", time: "" };
     const d = new Date(isoString);
@@ -48,9 +51,21 @@ const SalesInvoices = () => {
     };
   };
 
+  // ──── فلترة الفواتير بناءً على نص البحث ────
+  const filteredInvoices = invoices.filter((invoice) => {
+    const matchesNumber = invoice.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase());
+
+    // البحث داخل أسماء المنتجات الموجودة في الفاتورة
+    const matchesItems = invoice.items.some((item) =>
+      item.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    return matchesNumber || matchesItems;
+  });
+
   return (
     <div className="space-y-6 text-slate-100" dir="rtl">
-      {/* الهيدر العلوي لملخص الفواتير */}
+      {/* 1️⃣ الهيدر العلوي لملخص الفواتير */}
       <Card className="bg-[#1e293b] border-slate-800 shadow-lg">
         <CardHeader className="py-4 flex flex-row items-center justify-between space-y-0 flex-wrap gap-4">
           <div className="space-y-1">
@@ -66,12 +81,28 @@ const SalesInvoices = () => {
         </CardHeader>
       </Card>
 
-      {/* عرض قائمة العمليات الفواتير الأخيرة */}
+      {/* 2️⃣ شريط البحث الاحترافي */}
+      <Card className="bg-[#1e293b] border-slate-800 shadow-md">
+        <CardContent className="pt-4 pb-4">
+          <div className="relative">
+            <Search className="absolute right-3 top-3 w-4 h-4 text-slate-500" />
+            <Input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="ابحث برقم الفاتورة، أو اسم السلعة المباعة داخلياً..."
+              className="pr-10 bg-[#0f172a] border-slate-700 text-slate-200 placeholder-slate-500 focus:border-indigo-500 transition-all"
+              disabled={isLoading}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 3️⃣ عرض قائمة الفواتير */}
       <Card className="bg-[#1e293b] border-slate-800 shadow-md">
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-slate-200 text-sm font-bold">
             <Receipt className="w-4 h-4 text-slate-400" />
-            العمليات الأخيرة المكتملة
+            العمليات الأخيرة المكتملة {searchTerm && `(نتائج البحث: ${filteredInvoices.length})`}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -86,11 +117,18 @@ const SalesInvoices = () => {
               <p className="text-sm">لا توجد فواتير مبيعات مسجلة في الوردية الحالية</p>
               <p className="text-xs text-slate-500 mt-1">تظهر البيانات هنا مباشرة بعد تأكيد الدفع في الكاشير</p>
             </div>
+          ) : filteredInvoices.length === 0 ? (
+            // حالة عدم وجود نتائج تطابق كلمة البحث
+            <div className="text-center py-16 text-slate-500">
+              <PackageX className="w-12 h-12 mx-auto mb-3 text-slate-600 stroke-1" />
+              <p className="text-sm">لم يتم العثور على أي فواتير تطابق نص البحث: "{searchTerm}"</p>
+            </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {invoices.map((invoice) => {
+              {filteredInvoices.map((invoice) => {
                 const { date, time } = formatDateTime(invoice.createdAt);
                 const totalItems = invoice.items.reduce((acc, item) => acc + item.quantity, 0);
+                const isInvoiceReturn = invoice.invoiceType === "return";
 
                 return (
                   <Card
@@ -107,32 +145,32 @@ const SalesInvoices = () => {
                           <div className="flex items-center gap-2 flex-wrap">
                             <Badge
                               variant="outline"
-                              className="text-indigo-400 border-indigo-500/20 bg-indigo-500/5 font-mono text-xs"
+                              className={isInvoiceReturn ? "text-rose-400 border-rose-500/20 bg-rose-500/5 font-mono text-xs" : "text-indigo-400 border-indigo-500/20 bg-indigo-500/5 font-mono text-xs"}
                             >
                               {invoice.invoiceNumber}
                             </Badge>
-                            <span className="text-xs text-slate-400 font-medium">
-                              {totalItems} قطع مباعة
+                            <span className={isInvoiceReturn ? "text-xs text-rose-300 font-medium" : "text-xs text-slate-400 font-medium"}>
+                              {totalItems} {isInvoiceReturn ? "قطع مسترجعة" : "قطع مباعة"}
                             </span>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400 pt-1">
                             <div className="flex items-center gap-1">
-                              <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                              <Calendar className={isInvoiceReturn ? "w-3.5 h-3.5 text-rose-400" : "w-3.5 h-3.5 text-slate-500"} />
                               {date} • {time}
                             </div>
                             <div className="flex items-center gap-1">
-                              <User className="w-3.5 h-3.5 text-slate-500" />
-                              كاشير: معاذ رياض
+                              <User className={isInvoiceReturn ? "w-3.5 h-3.5 text-rose-400" : "w-3.5 h-3.5 text-slate-500"} />
+                              <span className={isInvoiceReturn ? "text-slate-300" : "text-slate-400"}>كاشير: اكرم بصلة</span>
                             </div>
                           </div>
                         </div>
 
                         <div className="text-left min-w-[100px]">
-                          <div className="text-base font-black text-emerald-400 font-mono">
+                          <div className={isInvoiceReturn ? "text-base font-black text-rose-400 font-mono" : "text-base font-black text-emerald-400 font-mono"}>
                             {invoice.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })} ج.م
                           </div>
-                          <span className="text-[10px] text-indigo-400 underline opacity-0 group-hover:opacity-100 transition-opacity block mt-1">
+                          <span className={isInvoiceReturn ? "text-[10px] text-rose-300 underline opacity-0 group-hover:opacity-100 transition-opacity block mt-1" : "text-[10px] text-indigo-400 underline opacity-0 group-hover:opacity-100 transition-opacity block mt-1"}>
                             عرض الفاتورة ←
                           </span>
                         </div>
@@ -146,19 +184,24 @@ const SalesInvoices = () => {
         </CardContent>
       </Card>
 
-      {/* نافذة تفاصيل الفاتورة (Modal) */}
+      {/* 4️⃣ نافذة تفاصيل الفاتورة (Modal) */}
       <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
         <DialogContent
           className="max-w-3xl bg-[#1e293b] border-slate-800 text-slate-100 max-h-[90vh] overflow-y-auto"
           dir="rtl"
         >
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-white font-bold text-lg border-b border-slate-800 pb-3">
-              <Receipt className="w-5 h-5 text-indigo-400" />
-              تفاصيل إيصال الدفع الرقمي
+            <DialogTitle className="flex flex-wrap items-center gap-2 text-white font-bold text-lg border-b border-slate-800 pb-3">
+              <Receipt className={isReturnInvoice ? "w-5 h-5 text-rose-400" : "w-5 h-5 text-indigo-400"} />
+              <span>{isReturnInvoice ? "تفاصيل إيصال المرتجع الرقمي" : "تفاصيل إيصال الدفع الرقمي"}</span>
+              {isReturnInvoice && (
+                <Badge className="bg-rose-500/10 text-rose-300 border border-rose-500/20 px-2 py-1 text-xs font-semibold">
+                  مرتجع
+                </Badge>
+              )}
             </DialogTitle>
             <DialogDescription className="sr-only">
-              نافذة منبثقة تعرض تفاصيل الفواير الرقمية المكتملة وإمكانية طباعتها حرارياً.
+              نافذة منبثقة تعرض تفاصيل الفاتورة الرقمية وإمكانية طباعتها حرارياً.
             </DialogDescription>
           </DialogHeader>
 
@@ -179,7 +222,7 @@ const SalesInvoices = () => {
                 </div>
                 <div>
                   <span className="text-[11px] text-slate-500 block mb-0.5">المسؤول القائم</span>
-                  <p className="font-bold text-xs text-slate-200">معاذ رياض</p>
+                  <p className="font-bold text-xs text-slate-200">اكرم بصلة</p>
                 </div>
               </div>
 
@@ -218,10 +261,24 @@ const SalesInvoices = () => {
                 </div>
               </div>
 
+              <div className="bg-[#0f172a] border border-slate-800 p-4 rounded-xl flex flex-col items-center justify-center gap-2">
+                <div className="bg-white p-3 rounded-lg flex items-center justify-center overflow-hidden max-w-full">
+                  <Barcode
+                    value={selectedInvoice.invoiceNumber}
+                    width={1.4}
+                    height={45}
+                    displayValue={false}
+                    background="#ffffff"
+                    lineColor="#000000"
+                  />
+                </div>
+                <span className="text-[11px] text-slate-400 font-sans">رمز باركود المعاملة المباشر</span>
+              </div>
+
               <div className="border-t border-slate-800 pt-4">
                 <div className="flex justify-between items-center bg-[#0f172a] p-4 rounded-xl border border-slate-800">
-                  <span className="text-sm font-bold text-slate-300">المبلغ الإجمالي الصافي:</span>
-                  <span className="text-xl font-black text-emerald-400 font-mono">
+                  <span className="text-sm font-bold text-slate-300">{isReturnInvoice ? "المبلغ الإجمالي المسترد:" : "المبلغ الإجمالي الصافي:"}</span>
+                  <span className={isReturnInvoice ? "text-xl font-black text-rose-400 font-mono" : "text-xl font-black text-emerald-400 font-mono"}>
                     {selectedInvoice.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })} ج.م
                   </span>
                 </div>
@@ -229,15 +286,15 @@ const SalesInvoices = () => {
 
               <div className="flex gap-2 pt-2 flex-wrap sm:flex-nowrap">
                 <Button
-                  className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition-colors"
+                  className={isReturnInvoice ? "flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md transition-colors" : "flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition-colors"}
                   onClick={() => handlePrint()}
                 >
                   <Printer className="w-4 h-4 ml-2" />
-                  أمر طباعة الإيصال الفوري (Thermal)
+                  {isReturnInvoice ? "أمر طباعة إيصال المرتجع (Thermal)" : "أمر طباعة الإيصال الفوري (Thermal)"}
                 </Button>
                 <Button
                   variant="outline"
-                  className="border-slate-700 hover:bg-slate-800 text-slate-300 w-full sm:w-auto"
+                  className="border-slate-700 bg-white text-black hover:bg-slate-800 hover:text-white font-semibold text-xs h-9 transition-all w-full sm:w-auto"
                   onClick={() => setIsInvoiceDialogOpen(false)}
                 >
                   إغلاق النافذة
@@ -255,86 +312,5 @@ const SalesInvoices = () => {
     </div>
   );
 };
-
-// هنا تم إصلاح الخلل باستدعاء الـ forwardRef المباشر لضمان عدم حدوث خطأ React is not defined
-interface ThermalReceiptProps {
-  invoice: SalesInvoice | null;
-  formatDateTime: (isoString: string) => { date: string; time: string };
-}
-
-const ThermalReceipt = forwardRef<HTMLDivElement, ThermalReceiptProps>(({ invoice, formatDateTime }, ref) => {
-  if (!invoice) return null;
-
-  const phone = "01093000465";
-  const shopName = "معرض الفجر للادوات المنزلية";
-  const { date, time } = formatDateTime(invoice.createdAt);
-
-  return (
-    <div
-      ref={ref}
-      dir="rtl"
-      className="p-4 bg-white text-black text-xs font-mono max-w-[80mm] mx-auto leading-relaxed"
-      style={{ fontFamily: "Tahoma, Arial, sans-serif" }}
-    >
-      <style>{`
-        @media print {
-          body { margin: 0; padding: 0; background: #fff; color: #000; }
-          @page { margin: 0; size: auto; }
-        }
-      `}</style>
-
-      <div className="text-center border-b border-dashed border-black pb-2 mb-2">
-        <div className="text-base font-bold mb-0.5">{shopName}</div>
-        <div className="text-[11px]">تليفون: {phone}</div>
-      </div>
-
-      <div className="space-y-0.5 text-[11px] mb-2 border-b border-dashed border-black pb-2">
-        <div className="flex justify-between">
-          <span>رقم الفاتورة:</span>
-          <span className="font-bold">{invoice.invoiceNumber}</span>
-        </div>
-        <div className="flex justify-between">
-          <span>التاريخ والوقت:</span>
-          <span>{date} • {time}</span>
-        </div>
-        <div className="flex justify-between">
-          <span>المسؤول:</span>
-          <span>معاذ رياض</span>
-        </div>
-      </div>
-
-      <div className="mb-2">
-        <div className="flex justify-between font-bold border-b border-dashed border-black pb-1 mb-1 text-[11px]">
-          <span className="w-1/2 text-right">الصنف</span>
-          <span className="w-1/6 text-center">الكمية</span>
-          <span className="w-1/3 text-left">الإجمالي</span>
-        </div>
-
-        <div className="space-y-1">
-          {invoice.items.map((item: SaleItem) => (
-            <div key={item.productId} className="flex justify-between items-start text-[11px]">
-              <span className="w-1/2 text-right break-words">{item.name}</span>
-              <span className="w-1/6 text-center font-bold">{item.quantity}</span>
-              <span className="w-1/3 text-left">{item.totalItemPrice.toFixed(2)}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="border-t border-dashed border-black pt-2 mt-2 space-y-1">
-        <div className="flex justify-between text-sm font-bold">
-          <span>المبلغ الإجمالي:</span>
-          <span>{invoice.totalAmount.toFixed(2)} ج.م</span>
-        </div>
-      </div>
-
-      <div className="text-center text-[10px] mt-4 pt-2 border-t border-dashed border-black">
-        شكرًا لتعاملكم مع {shopName}
-      </div>
-    </div>
-  );
-});
-
-ThermalReceipt.displayName = "ThermalReceipt";
 
 export default SalesInvoices;

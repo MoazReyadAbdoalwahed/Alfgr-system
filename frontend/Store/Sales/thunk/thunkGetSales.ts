@@ -16,6 +16,7 @@ export interface SaleItem {
 export interface SalesInvoice {
     _id: string;
     invoiceNumber: string;
+    invoiceType: "sales" | "return"; // تمييز نوع الفاتورة في الفرونت إند
     items: SaleItem[];
     totalAmount: number;
     totalCost: number;
@@ -32,13 +33,27 @@ export interface CartItem {
     salePrice: number;
 }
 
+// الـ Type المخصص لعناصر المرتجع المرسلة للباك إند
+export interface ReturnPayloadItem {
+    productId: string;
+    name: string;
+    quantity: number;
+    activePrice: number;
+}
+
 export interface CheckoutPayload {
     items: CartItem[];
     paymentMethod?: string;
 }
 
+// الـ Payload المخصص لإرسال المرتجع
+export interface ReturnPayload {
+    items: ReturnPayloadItem[];
+}
+
 // ── Thunks ───────────────────────────────────────────────────────────────────
 
+// 1. جلب جميع الفواتير (مبيعات ومرتجعات)
 export const fetchAllSalesInvoices = createAsyncThunk<SalesInvoice[]>(
     "sales/fetchAll",
     async (_, { rejectWithValue }) => {
@@ -48,6 +63,7 @@ export const fetchAllSalesInvoices = createAsyncThunk<SalesInvoice[]>(
     }
 );
 
+// 2. إتمام عملية بيع جديدة
 export const checkoutInvoice = createAsyncThunk<SalesInvoice, CheckoutPayload>(
     "sales/checkout",
     async (payload, { rejectWithValue }) => {
@@ -59,5 +75,20 @@ export const checkoutInvoice = createAsyncThunk<SalesInvoice, CheckoutPayload>(
         const json = await res.json();
         if (!res.ok) return rejectWithValue(json.message);
         return json.invoice;
+    }
+);
+
+// 3. إتمام عملية مرتجع جديدة ↩️
+export const submitReturnInvoice = createAsyncThunk<SalesInvoice, ReturnPayload>(
+    "sales/submitReturn",
+    async (payload, { rejectWithValue }) => {
+        const res = await fetch(`${BASE}/return`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (!res.ok) return rejectWithValue(json.message || "فشل تسجيل المرتجع");
+        return json.invoice; // يعيد الفاتورة الجديدة التي نوعها "return"
     }
 );

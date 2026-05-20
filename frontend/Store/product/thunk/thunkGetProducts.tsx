@@ -8,6 +8,7 @@ export interface Product {
     _id: string;
     name: string;
     wholesalePrice: number;
+    purchasePrice?: number;
     salePrice: number;
     stock: number;
     sku?: string;
@@ -19,8 +20,11 @@ export interface Product {
 export interface ProductInput {
     name: string;
     wholesalePrice: number;
+    purchasePrice?: number;
     salePrice: number;
     stock: number;
+    // optional new field: initialStock is preferred when creating a product
+    initialStock?: number;
     sku?: string;
     category?: string;
 }
